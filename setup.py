@@ -7,7 +7,7 @@ package_name = 'my_localization'
 
 setup(
     name=package_name,
-    version='0.1.0',
+    version='0.2.0',
     packages=find_packages(exclude=['test']),
     data_files=[
         (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
@@ -20,7 +20,8 @@ setup(
     zip_safe=True,
     maintainer='shub_2605',
     maintainer_email='worshub05@gmail.com',
-    description='Particle filter localization of a diff-drive robot in Gazebo',
+    description='Warehouse order-picking robot with particle filter '
+                'localization in ROS 2 / Gazebo',
     license='MIT',
     extras_require={
         'test': [
@@ -36,6 +37,12 @@ setup(
             'particle_filter_node = '
             'my_localization.particle_filter_node:main',
             'logger_node = my_localization.logger_node:main',
+            'marker_sensor_node = '
+            'my_localization.marker_sensor_node:main',
+            'mission_node = my_localization.mission_node:main',
+            'audit_node = my_localization.audit_node:main',
+            'manipulator_selftest_node = '
+            'my_localization.manipulator_selftest_node:main',
         ],
     },
 )

@@ -1,47 +1,153 @@
-# Particle Filter Localization in Gazebo (ROS 2)
+# Warehouse Order-Picking Robot with Particle Filter Localization (ROS 2)
 
-Intelligent Robotics, Assignment 1. A differential-drive robot drives a
-6 m x 4 m loop in Gazebo. Its pose is estimated with a particle filter
-that uses only noisy odometry and noisy range-bearing observations of
-8 known landmarks. Ground truth is used only for evaluation.
+A differential-drive robot plans and drives pick routes through a simulated
+warehouse, navigating on its own **particle filter** pose estimate built from
+noisy wheel odometry and fiducial-marker detections. Ground truth is used only
+for evaluation.
 
-## Requirements
-- Ubuntu 22.04, ROS 2 Humble, Gazebo Fortress
-- `ros_gz_sim`, `ros_gz_bridge`, `python3-numpy`, `python3-matplotlib`
+![Offline simulator demo: true path, particle cloud, PF estimate and drifting odometry](docs/demo.gif)
 
-## Build
+*Demo rendered with the offline simulator, which runs the same localization,
+planning and control code as the ROS 2 nodes. Green rays show the markers the
+camera currently detects.*
+
+## Highlights
+
+- **Monte Carlo localization**: a 500-particle filter with an odometry motion
+  model, Gaussian range-bearing likelihood and low-variance resampling.
+- **Realistic sensing**: an AprilTag-style marker camera with a 120° field of
+  view, 6 m range, viewing-angle limit and **line-of-sight occlusion by racks**.
+- **Realistic odometry error**: systematic calibration bias (+2% distance, +4%
+  rotation) plus motion-proportional Gaussian noise.
+- **Order picking**: shortest routes on an aisle graph (Dijkstra) with **exact
+  pick-order optimisation** for up to 7 picks, then a pure-pursuit-style path
+  follower that stops and dwells at each pick.
+- **Single source of truth**: the Gazebo world is generated from the same
+  Python layout used by the planner, sensor model and plots.
+- **Tested without ROS**: core logic is plain Python + NumPy, with 37 unit
+  tests and an offline simulator for fast, reproducible experiments.
+
+## Results
+
+Navigating on the particle filter estimate, the robot completed every mission
+and stopped within 7 cm of each pick. Navigating on odometry alone, drift
+caused it to miss picks and collide with racks in every run.
+
+| Navigation pose | Missions completed | Stops reached | Mean stop error (m) | Max stop error (m) | PF localization RMSE (m) |
+| --- | --- | --- | --- | --- | --- |
+| **Particle filter** | **20/20** | **120/120** | **0.044** | **0.069** | 0.027 |
+| Odometry only | 0/20 | 66/120 | 0.432 | 1.126 | 0.026 |
+| True pose (controller upper bound) | 20/20 | 120/120 | 0.019 | 0.020 | 0.027 |
+
+*20 offline missions per row (60 m route, 4 picks + packing station + dock),
+from `scripts/benchmark_offline.py`. Reproduce the Gazebo runs with the
+commands below.*
+
+![Particle filter navigation vs odometry-only navigation](docs/navigation_comparison.png)
+
+![Estimated vs ground-truth trajectory](docs/warehouse_trajectory.png)
+
+## Architecture
+
+```
+ Gazebo (Ignition Fortress) ──/odom──────────▶ noisy_odom_node ──/noisy_odom──┐
+        │                                                                     ▼
+        └──/ground_truth──▶ marker_sensor_node ──/landmark_obs──▶ particle_filter_node
+                                                                              │ /pf_pose
+                     /cmd_vel ◀── mission_node ◀──────────────────────────────┘
+                                       │ /mission_status
+              logger_node ◀────────────┘   (+ all poses, for evaluation only)
+```
+
+| Node | Role |
+| --- | --- |
+| `noisy_odom_node` | Adds systematic and random error to Gazebo's wheel odometry |
+| `marker_sensor_node` | Detects visible fiducial markers (FOV, range, angle, occlusion) with noise |
+| `particle_filter_node` | Monte Carlo localization from odometry + marker detections |
+| `mission_node` | Plans the pick route and drives it on the estimated pose |
+| `logger_node` | Logs true / odometry / PF poses and mission events to CSV |
+
+Core modules (no ROS): `warehouse.py` (layout, planner, sensor geometry),
+`pf_core.py`, `motion.py`, `controller.py`.
+
+## Warehouse layout
+
+Three 8 m racks with 1.5 m aisles, a dock at the origin and a packing station
+on the east side. 46 fiducial markers sit on rack faces, rack ends and walls.
+Pick slots are named `R<rack>-<face><bay>`, for example `R1-N3` is rack 1,
+north face, bay 3.
+
+## Run it
+
+Requirements: Ubuntu 22.04, ROS 2 Humble, Gazebo Fortress (`ros_gz_sim`,
+`ros_gz_bridge`), `python3-numpy`, `python3-matplotlib`.
+
 ```bash
 cd ~/loc_ws
 colcon build --packages-select my_localization
 source install/setup.bash
+
+# Warehouse mission, navigating on the particle filter (stops by itself)
+ros2 launch my_localization warehouse.launch.py
+
+# Same mission navigating on odometry only, for comparison
+ros2 launch my_localization warehouse.launch.py pose_source:=odom
+
+# Your own pick list
+ros2 launch my_localization warehouse.launch.py orders:=R0-N1,R2-S4,R1-S2
 ```
 
-## Run
-```bash
-ros2 launch my_localization sim.launch.py
-```
-Wait for `Trajectory complete, robot stopped` (about 70 s), then press Ctrl+C.
+Plot a run (logs are in `results/warehouse/<pose_source>/`):
 
-## Plot results
 ```bash
 cd ~/loc_ws/src/my_localization
-python3 scripts/plot_results.py results/trajectory_log.csv
+python3 scripts/plot_warehouse.py results/warehouse/pf --compare results/warehouse/odom
 ```
 
-## Nodes
-| Node | Role |
-| --- | --- |
-| `drive_node` | Drives the rectangular trajectory (`/cmd_vel`) |
-| `noisy_odom_node` | Adds systematic + random error to odometry (`/noisy_odom`) |
-| `landmark_sensor_node` | Noisy range-bearing landmark readings (`/landmark_obs`) |
-| `particle_filter_node` | 500-particle Monte Carlo localization (`/pf_pose`) |
-| `logger_node` | Logs ground truth, dead reckoning and PF poses to CSV |
+Without ROS or Gazebo:
 
-## Results (driving period, 66.4 s)
-| Method | Position RMSE (m) | Final error (m) |
-| --- | --- | --- |
-| Dead reckoning | 0.466 | 0.851 |
-| Particle filter | 0.061 | 0.033 |
+```bash
+python3 scripts/offline_sim.py                      # one mission
+python3 scripts/offline_sim.py --gif docs/demo.gif  # animated demo
+python3 scripts/benchmark_offline.py --runs 20      # results table
+python3 -m pytest test/test_warehouse_core.py -v    # unit tests
+python3 scripts/generate_warehouse_world.py         # rebuild the Gazebo world
+```
 
-Plots: `results/trajectory_plot.png`, `results/error_plot.png`.
-Report: `report/report.pdf`.
+## Repository structure
+
+```
+my_localization/     ROS 2 nodes and core modules
+launch/              warehouse.launch.py, sim.launch.py (original assignment)
+worlds/              warehouse_world.sdf (generated), landmark_world.sdf
+scripts/             offline simulator, benchmark, plotting, world generator
+test/                unit tests
+docs/                README figures and demo
+results/             logged runs and metrics
+report/              original assignment report
+```
+
+## Origin
+
+This project grew out of *Intelligent Robotics Assignment 1* (University of
+Birmingham), a particle filter tracking a robot around 8 landmarks. That
+version is preserved: `ros2 launch my_localization sim.launch.py`, with its
+results in `results/` and its report in `report/report.pdf`.
+
+## Mobile manipulator and shelf audit (work in progress)
+
+A second robot extends the warehouse project: a differential-drive base with a
+lift, a 3-joint arm, a gripper and an end-effector RGB camera, plus a front
+RGB-D camera, 2D LiDAR and IMU (ROS 2 Jazzy, Gazebo Harmonic).
+
+- `manipulator.launch.py` + `manipulator_selftest_node`: drives the base, moves
+  every arm joint and checks all sensors stream. Verified in Gazebo: all checks
+  pass (base, 7 joints, camera, RGB-D, LiDAR, IMU).
+- `audit.launch.py`: tours the aisles on the particle-filter pose, aims the arm
+  at each shelf label with inverse kinematics, decodes QR labels and compares
+  them with the expected stock. In an offline simulator with a synthetic camera
+  it found 6/6 planted discrepancies with 0 false alarms and ~2 cm stop error.
+  **Not yet working in Gazebo:** the end-effector camera did not decode any
+  label there, so the audit result is currently simulation-only.
+
+Generate the world with `python3 scripts/generate_manipulator_world.py`.
