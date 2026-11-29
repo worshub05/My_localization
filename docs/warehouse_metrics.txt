@@ -1,0 +1,19 @@
+Run: pf  (navigating on: pf)
+Status: complete  |  stops reached: 6/6  |  mission time: 234.4 s
+Distance driven: 59.0 m  |  pick order: R0-S2 R2-S1 R1-S3 R2-N4
+
+Localization error              RMSE     Max   Final  Hdg RMSE
+Dead reckoning (odometry)      1.456   4.184   4.184    11.10°
+Particle filter                0.027   0.054   0.049     1.01°
+
+Stop accuracy (true position vs target): mean 0.047 m, max 0.057 m over 6 stops
+
+Run: odom  (navigating on: odom)
+Status: collision  |  stops reached: 2/6  |  mission time: 97.0 s
+Distance driven: 24.6 m  |  pick order: R0-S2 R2-S1 R1-S3 R2-N4
+
+Localization error              RMSE     Max   Final  Hdg RMSE
+Dead reckoning (odometry)      0.330   0.624   0.622     6.01°
+Particle filter                0.025   0.047   0.022     0.99°
+
+Stop accuracy (true position vs target): mean 0.215 m, max 0.313 m over 2 stops

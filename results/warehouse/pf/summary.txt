@@ -1,0 +1,4 @@
+status: complete
+mission_time_s: 239.7
+pick_order: R0-S2 R2-S1 R1-S3 R2-N4
+pose_source: pf
