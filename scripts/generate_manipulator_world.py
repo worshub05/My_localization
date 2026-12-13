@@ -213,7 +213,7 @@ def manipulator_block(name='mobile_manipulator'):
 
 
 def label_models():
-    \"\"\"Thin boxes carrying the QR textures, on the rack faces.\"\"\"
+    """Thin boxes carrying the QR textures, on the rack faces."""
     out = []
     t, sz = inv.LABEL_THICKNESS, inv.LABEL_SIZE
     for slot in inv.all_slots():

@@ -151,3 +151,18 @@ RGB-D camera, 2D LiDAR and IMU (ROS 2 Jazzy, Gazebo Harmonic).
   label there, so the audit result is currently simulation-only.
 
 Generate the world with `python3 scripts/generate_manipulator_world.py`.
+
+## Gazebo audit result (ROS 2 Jazzy, Gazebo Harmonic)
+
+Quick audit of 6 slots, navigating on the particle-filter pose: **6/6 discrepancies found,
+0 false alarms, 253 s simulated.** QR labels are decoded from real rendered end-effector
+camera frames (OpenCV). Evidence is in `results/gazebo_audit/` (summary, CSV, JSON, frames).
+
+Run it:
+
+```bash
+# kill leftovers first; stale gz/ros processes give wrong poses and failed scans
+pkill -f "gz sim"; pkill -f ros_gz_bridge; pkill -f audit_node; ros2 daemon stop
+python3 scripts/make_labels.py && python3 scripts/generate_manipulator_world.py
+ros2 launch my_localization audit.launch.py headless:=true   # omit headless to see the GUI
+```

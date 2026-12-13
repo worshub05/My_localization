@@ -16,7 +16,8 @@ from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
                             RegisterEventHandler, Shutdown)
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import (LaunchConfiguration, PythonExpression,
+                                  TextSubstitution)
 from launch_ros.actions import Node
 
 ARM_CMDS = ('lift_cmd', 'arm_yaw_cmd', 'shoulder_cmd', 'elbow_cmd',
@@ -30,12 +31,17 @@ def generate_launch_description():
     args = [
         DeclareLaunchArgument('slots', default_value='quick'),
         DeclareLaunchArgument('pose_source', default_value='pf'),
+        DeclareLaunchArgument('headless', default_value='false'),
     ]
     gz = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
             get_package_share_directory('ros_gz_sim'), 'launch',
             'gz_sim.launch.py')),
-        launch_arguments={'gz_args': f'-r {world}'}.items())
+        launch_arguments={'gz_args': [
+            PythonExpression(["'-r -s --headless-rendering ' if '",
+                              LaunchConfiguration('headless'),
+                              "' == 'true' else '-r '"]),
+            TextSubstitution(text=world)]}.items())
 
     bridge = Node(
         package='ros_gz_bridge', executable='parameter_bridge',

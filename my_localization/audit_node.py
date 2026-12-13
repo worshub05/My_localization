@@ -107,6 +107,7 @@ class AuditNode(Node):
         self.reads = {}
         self.stop_log = []
         self.frames = {}
+        self.failed = {}
         self.finished_at = None
 
         self.create_subscription(Odometry, topic, self.on_pose, 20)
@@ -238,6 +239,11 @@ class AuditNode(Node):
             pos, _ = inv.label_pose(slot, lv)
             self.q_target = mp.aim_camera(self.pose, pos, self.standoff)
             if self.q_target is None:
+                tp = None if self.truth is None else [round(v, 2) for v in self.truth]
+                self.get_logger().info(
+                    f'{slot}-L{lv + 1} unreachable: est pose '
+                    f'{[round(v, 2) for v in self.pose]}, true pose {tp}, '
+                    f'target {[round(v, 2) for v in pos]}')
                 self.record(slot, lv, None, now, note='unreachable')
                 self.item = None
                 return
@@ -274,6 +280,15 @@ class AuditNode(Node):
                     self.item = None
                     return
             if now - self.item_t > self.look_time:
+                key = inv.label_key(slot, lv)
+                if self.img is not None:
+                    rgb = image_from_msg(self.img)
+                    self.failed[key] = rgb
+                    self.get_logger().info(
+                        f'{key}: no QR found; last frame {rgb.shape[1]}x'
+                        f'{rgb.shape[0]}, contrast {float(rgb.std()):.1f}, '
+                        f'joints {[round(self.joints.get(j, 0), 2) for j in JOINT_TOPICS]}, '
+                        f'wanted {[round(self.q_target[j], 2) for j in JOINT_TOPICS]}')
                 self.record(slot, lv, None, now)
                 self.item = None
 
@@ -335,6 +350,9 @@ class AuditNode(Node):
             os.makedirs(img_dir, exist_ok=True)
             for key, rgb in self.frames.items():
                 cv2.imwrite(os.path.join(img_dir, f'{key}.png'),
+                            cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+            for key, rgb in self.failed.items():
+                cv2.imwrite(os.path.join(img_dir, f'{key}_FAILED.png'),
                             cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
         except ImportError:
             pass
