@@ -1,10 +1,10 @@
 # Shelf audit report
 
 - Labels scanned: 48
-- Labels read correctly: 3 of 45 present
+- Labels read correctly: 2 of 45 present
 - Discrepancies found: 3 of 6 in scope
-- False alarms: 39
-- Duration: 518 s (simulated), navigating on odom
+- False alarms: 40
+- Duration: 1100 s (simulated), navigating on odom
 
 | Label | Expected | Read | Verdict |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | R0-S2-L2 | SKU-1021 | - | NO_LABEL |
 | R0-S3-L1 | SKU-1028 | SKU-1084 | WRONG_ITEM |
 | R0-S3-L2 | SKU-1035 | SKU-1091 | WRONG_ITEM |
-| R0-S4-L1 | SKU-1042 | - | NO_LABEL |
+| R0-S4-L1 | SKU-1042 | SKU-1098 | WRONG_ITEM |
 | R0-S4-L2 | SKU-1049 | - | NO_LABEL |
 | R0-N4-L1 | SKU-1098 | - | NO_LABEL |
 | R0-N4-L2 | SKU-1105 | - | NO_LABEL |
@@ -28,7 +28,7 @@
 | R1-S2-L2 | SKU-1133 | - | NO_LABEL |
 | R0-N1-L1 | SKU-1056 | - | NO_LABEL |
 | R0-N1-L2 | SKU-1063 | - | NO_LABEL |
-| R1-S1-L1 | SKU-1112 | SKU-1168 | WRONG_ITEM |
+| R1-S1-L1 | SKU-1112 | - | NO_LABEL |
 | R1-S1-L2 | SKU-1119 | - | NO_LABEL |
 | R1-N1-L1 | SKU-1168 | - | NO_LABEL |
 | R1-N1-L2 | SKU-1175 | - | NO_LABEL |
@@ -47,6 +47,7 @@
 | R2-S4-L1 | SKU-1266 | - | NO_LABEL |
 | R2-S4-L2 | SKU-1273 | - | NO_LABEL |
 | R2-N4-L1 | SKU-1322 | - | NO_LABEL |
+| R2-N4-L2 | SKU-1329 | - | NO_LABEL |
 | R2-N3-L1 | SKU-1308 | - | NO_LABEL |
 | R2-N3-L2 | SKU-1315 | - | NO_LABEL |
 | R2-N2-L1 | SKU-1294 | - | NO_LABEL |
