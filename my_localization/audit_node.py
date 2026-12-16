@@ -108,6 +108,12 @@ class AuditNode(Node):
         self.stop_log = []
         self.frames = {}
         self.failed = {}
+        self.turned_item = None
+        self.turn_goal = 0.0
+        self.turn_t = 0.0
+        self.stowed = False
+        self.retried = set()
+        self.force_turn = set()
         self.finished_at = None
 
         self.create_subscription(Odometry, topic, self.on_pose, 20)
@@ -238,6 +244,17 @@ class AuditNode(Node):
             slot, lv = self.item
             pos, _ = inv.label_pose(slot, lv)
             self.q_target = mp.aim_camera(self.pose, pos, self.standoff)
+            if ((self.q_target is None or self.item in self.force_turn)
+                    and self.turned_item != self.item):
+                # out of arm reach or unreadable from here: stow, turn to
+                # face the rack square-on (gives the arm more reach)
+                self.turn_goal = math.atan2(pos[1] - self.pose[1],
+                                            pos[0] - self.pose[0])
+                self.turn_t = now
+                self.stowed = False
+                self.item_state = 'TURN'
+                self.command_arm(mp.STOW, now)
+                return
             if self.q_target is None:
                 tp = None if self.truth is None else [round(v, 2) for v in self.truth]
                 self.get_logger().info(
@@ -251,6 +268,24 @@ class AuditNode(Node):
             self.command_arm(self.q_target, now)
             return
         slot, lv = self.item
+        if self.item_state == 'TURN':
+            self.command_arm(mp.STOW, now)
+            err = math.atan2(math.sin(self.turn_goal - self.pose[2]),
+                             math.cos(self.turn_goal - self.pose[2]))
+            if not self.stowed:
+                self.stowed = self.settled(now)
+                return
+            if abs(err) > 0.06 and now - self.turn_t < 25.0:
+                w = max(-0.6, min(0.6, 2.0 * err))
+                if abs(w) < 0.15:
+                    w = math.copysign(0.15, err)
+                self.drive(0.0, w)
+                return
+            self.drive()
+            self.turned_item = self.item
+            self.queue.insert(0, self.item)
+            self.item = None
+            return
         if self.item_state == 'AIM':
             self.command_arm(self.q_target, now)
             if self.settled(now):
@@ -289,6 +324,13 @@ class AuditNode(Node):
                         f'{rgb.shape[0]}, contrast {float(rgb.std()):.1f}, '
                         f'joints {[round(self.joints.get(j, 0), 2) for j in JOINT_TOPICS]}, '
                         f'wanted {[round(self.q_target[j], 2) for j in JOINT_TOPICS]}')
+                if self.item not in self.retried:
+                    # one retry, after turning to face the rack
+                    self.retried.add(self.item)
+                    self.force_turn.add(self.item)
+                    self.queue.insert(0, self.item)
+                    self.item = None
+                    return
                 self.record(slot, lv, None, now)
                 self.item = None
 
