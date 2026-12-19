@@ -166,3 +166,13 @@ pkill -f "gz sim"; pkill -f ros_gz_bridge; pkill -f audit_node; ros2 daemon stop
 python3 scripts/make_labels.py && python3 scripts/generate_manipulator_world.py
 ros2 launch my_localization audit.launch.py headless:=true   # omit headless to see the GUI
 ```
+
+### Full 24-slot audit: particle filter vs odometry only
+
+| Pose source | Discrepancies found | False alarms | Labels read |
+|---|---|---|---|
+| Particle filter | 6 / 6 | 0 | 45 / 45 |
+| Odometry only | 3 / 6 | 40 | 2 / 45 |
+
+Same robot, route and camera; only the pose source differs. Without localization the camera
+is aimed at the wrong place and almost nothing is read. Evidence: `results/gazebo_audit/`.

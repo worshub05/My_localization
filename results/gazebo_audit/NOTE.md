@@ -1,8 +1,12 @@
-# Status of these results
+# Gazebo audit results (ROS 2 Jazzy, Gazebo Harmonic), clean runs
 
-- `quick` audit (6 slots, particle filter): 6/6 discrepancies, 0 false alarms, clean run.
-- `full_pf` and `full_odom` (24 slots): UNVERIFIED. Gazebo or nodes from earlier runs may
-  have been still running and publishing, which corrupts poses. Re-run with
-  `scripts/run_audit.sh`, which kills leftovers and refuses to start if any remain.
-- Three-stop re-check (clean start): 5 of 6 labels read. `R1-N4-L1` returned no QR although
-  the arm reached its target (frame contrast 36); to be investigated.
+| Run | Pose source | Discrepancies found | False alarms | Labels read |
+|---|---|---|---|---|
+| 24 slots (`full_pf/`) | particle filter | 6/6 | 0 | 45/45 |
+| 24 slots (`full_odom/`) | odometry only | 3/6 | 40 | 2/45 |
+
+- Runs made with `scripts/run_audit.sh`, which kills leftover Gazebo/ROS processes first
+  (stale processes corrupt poses).
+- When a label is out of arm reach or unreadable, the base stows the arm, turns to face the
+  rack and retries once. This removed the false alarms seen in earlier full runs.
+- Odometry duration is inflated by the retries; compare reads and false alarms, not time.
