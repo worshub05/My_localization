@@ -4,6 +4,7 @@
     ros2 launch my_localization audit.launch.py slots:=all       # all 24 slots
     ros2 launch my_localization audit.launch.py slots:=R0-N2,R1-S3
     ros2 launch my_localization audit.launch.py pose_source:=odom
+    ros2 launch my_localization audit.launch.py pose_source:=ekf
 
 The launch ends by itself when the audit is finished. Results are written to
 ~/loc_ws/src/my_localization/results/audit/.
@@ -56,6 +57,7 @@ def generate_launch_description():
             '/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
             '/ee_camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
             '/front_rgbd/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
         ] + [f'/{c}@std_msgs/msg/Float64]gz.msgs.Double' for c in ARM_CMDS])
 
     sim_time = {'use_sim_time': True}
@@ -75,6 +77,9 @@ def generate_launch_description():
     pf = Node(package='my_localization', executable='particle_filter_node',
               output='screen',
               parameters=[sim_time, {'landmark_map': 'warehouse'}])
+    ekf = Node(package='my_localization', executable='ekf_node',
+               output='screen',
+               parameters=[sim_time, {'landmark_map': 'warehouse'}])
     audit = Node(package='my_localization', executable='audit_node',
                  output='screen',
                  parameters=[sim_time,
@@ -84,4 +89,5 @@ def generate_launch_description():
     stop = RegisterEventHandler(OnProcessExit(
         target_action=audit, on_exit=[Shutdown(reason='Audit finished')]))
     return LaunchDescription(args + [gz, bridge, noisy_odom, marker_sensor,
-                                     fiducial_detector, pf, audit, stop])
+                                     fiducial_detector, pf, ekf, audit,
+                                     stop])

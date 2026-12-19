@@ -119,6 +119,9 @@ def manipulator_block(name='mobile_manipulator'):
         <sensor name="imu" type="imu">
           <pose>{ix:g} {iy:g} {iz:g} 0 0 0</pose>
           <topic>imu</topic><update_rate>100</update_rate><always_on>1</always_on>
+          <imu><angular_velocity><z><noise type="gaussian"><mean>0</mean>
+            <stddev>0.005</stddev><bias_mean>0.003</bias_mean>
+            <bias_stddev>0.001</bias_stddev></noise></z></angular_velocity></imu>
         </sensor>
         <sensor name="front_rgbd" type="rgbd_camera">
           <pose>{fx:g} {fy:g} {fz:g} 0 {-mp.FRONT_CAMERA_PITCH:g} 0</pose>

@@ -81,7 +81,8 @@ class AuditNode(Node):
         self.order, self.waypoints = plan_tour(self.stops)
         self.follower = PathFollower(self.waypoints, v_max=p('v_max'),
                                      w_max=p('w_max'), dwell=0.0)
-        topic = {'pf': 'pf_pose', 'odom': 'noisy_odom'}[p('pose_source')]
+        topic = {'pf': 'pf_pose', 'ekf': 'ekf_pose',
+                 'odom': 'noisy_odom'}[p('pose_source')]
         self.pose_source = p('pose_source')
         self.standoff = p('standoff')
         self.start_delay = p('start_delay')

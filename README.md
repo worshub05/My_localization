@@ -196,3 +196,43 @@ wide and give noisy range. It works on OpenCV 4.6 and 4.7 or newer.
 *Odometry-only duration is inflated by retries; compare reads and false alarms.
 
 Results are in `results/gazebo_audit/camera_full` and `camera_quick`.
+
+## EKF sensor fusion (Day 6)
+
+`ekf_node` is a second localizer next to the particle filter. It fuses wheel
+odometry (distance driven), the IMU gyro (turn rate) and the fiducial-marker
+detections in an extended Kalman filter. The state is x, y, heading and the
+**gyro bias**, which the filter learns from the markers and from the moments
+the robot stands still. A chi-square gate drops bad detections. The filter is in
+`my_localization/ekf_core.py` (no ROS), the node in `ekf_node.py`.
+Navigate on it with `pose_source:=ekf`; the particle filter keeps running.
+
+Offline benchmark (`python3 scripts/benchmark_ekf.py --runs 10`): every row sees
+the same simulated missions (noisy odometry, a gyro with a 3 mrad/s bias and
+5 mrad/s noise, 5 Hz markers). Position RMSE in metres:
+
+| Estimator | Markers always available | Two 30 s marker outages |
+|---|---|---|
+| Odometry only | 1.504 | 1.504 |
+| Gyro + odometry, no corrections | 2.451 | 2.451 |
+| Particle filter, 500 particles | 0.027 | 0.151 |
+| EKF, odometry + markers | 0.028 | 0.141 |
+| EKF, odometry + gyro + markers | 0.031 | 0.038 |
+
+What this shows: with markers in view all three filters are equally accurate
+(about 3 cm). The gyro pays off when markers disappear: the EKF with a learned
+bias stays at 4 cm where the others reach 14 to 15 cm. A raw gyro without bias
+estimation is worse than odometry, which is why the bias is part of the state.
+The simulated gyro bias and the filter noise values are my own choices, tuned
+in this simulation, so the margin on real hardware will differ. Compute is not a
+difference at this size: both filters take well under 0.1 ms per 30 Hz step.
+
+### EKF in Gazebo
+
+Quick audit (6 slots, camera markers) navigating on `/ekf_pose`: **6/6 discrepancies found,
+0 false alarms, 290 s simulated.** About 2,500 marker detections fused, none rejected, gyro bias
+estimate steady at 3.6 to 4.0 mrad/s. Against ground truth the EKF averaged 3.8 cm position error
+and the particle filter 4.2 cm on the same run. Evidence: `results/gazebo_audit/ekf_quick/`.
+A first attempt with an earlier version of the filter lost the robot (5/6, 3 false alarms); the fix
+was to learn the gyro bias only while standing still, widen the noise on delayed detections and
+re-localise from the tags when every marker is rejected.

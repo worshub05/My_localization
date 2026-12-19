@@ -20,23 +20,44 @@ import csv
 import math
 import os
 import sys
+import time
 
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from my_localization import warehouse as wh  # noqa: E402
 from my_localization.controller import PathFollower  # noqa: E402
+from my_localization.ekf_core import EKF  # noqa: E402
 from my_localization.motion import (  # noqa: E402
     NoisyOdometry, is_still, odom_increment, wrap)
 from my_localization.pf_core import ParticleFilter  # noqa: E402
 
 DEFAULT_ORDERS = ['R0-S2', 'R1-S3', 'R2-S1', 'R2-N4']
+GYRO_STD = 0.005         # rad/s white noise per sample
+EKF_LATENCY = 0.15       # s, as in ekf_node
+GYRO_BIAS = (0.003, 0.001)   # rad/s: mean, std of the fixed bias
+
+
+def ekf_predict(ekfs, inc, omega, dt):
+    """Advance every EKF variant by one odometry + gyro step."""
+    rot1, trans, rot2 = inc
+    for name, f in ekfs.items():
+        if name == 'ekf_odom':          # heading from odometry
+            for rot in (rot1, rot2):
+                f.predict_heading(
+                    rot, 0.1 * abs(rot) + 0.05 * abs(trans))
+                if rot is rot1:
+                    f.predict_translation(trans)
+        else:                           # heading from the gyro
+            still = abs(trans) < 2e-4 and abs(rot1 + rot2) < 2e-4
+            f.predict_gyro(omega, dt, still)
+            f.predict_translation(trans)
 
 
 def run_mission(orders=DEFAULT_ORDERS, pose_source='pf', seed=1,
                 dt=1.0 / 30, start_delay=3.0, timeout=600.0,
                 sensor_rate=5.0, range_std=0.10, bearing_std=0.05,
-                record_every=None):
+                record_every=None, blackouts=(), obs_delay=0.0):
     """Simulate one mission. Returns a dict of logs and a status string."""
     rng = np.random.default_rng(seed + 1000)
     seq, wps = wh.plan_mission(orders)
@@ -44,6 +65,17 @@ def run_mission(orders=DEFAULT_ORDERS, pose_source='pf', seed=1,
     noisy = NoisyOdometry(seed=42 + seed)
     pf = ParticleFilter(wh.MARKERS, init_pose=(*wh.DOCK, 0.0),
                         seed=seed)
+    # EKF variants: with gyro, heading from odometry only, and gyro
+    # dead reckoning (never corrected by landmarks)
+    ekfs = {name: EKF(wh.MARKERS, init_pose=(*wh.DOCK, 0.0),
+                      estimate_bias=(name == 'ekf'))
+            for name in ('ekf', 'ekf_odom', 'gyro_dr')}
+    rng_g = np.random.default_rng(seed + 2000)
+    bias = rng_g.normal(*GYRO_BIAS) * rng_g.choice([-1.0, 1.0])
+    gyro = 0.0
+    cpu_pf = cpu_ekf = 0.0
+    est_log = []
+    pending = []
 
     true = [wh.DOCK[0], wh.DOCK[1], 0.0]
     v_act = w_act = 0.0
@@ -60,18 +92,39 @@ def run_mission(orders=DEFAULT_ORDERS, pose_source='pf', seed=1,
     while t < timeout:
         # --- localization --------------------------------------------
         inc = odom_increment(prev_dr, dr)
+        t0 = time.perf_counter()
         if not is_still(*inc):
             pf.predict(*inc)
+        cpu_pf += time.perf_counter() - t0
+        t0 = time.perf_counter()
+        ekf_predict(ekfs, inc, gyro, dt)
+        cpu_ekf += time.perf_counter() - t0
         prev_dr = dr
         if step % sensor_every == 0:
             obs = [(i, r + rng.normal(0, range_std),
                     wrap(b + rng.normal(0, bearing_std)))
                    for i, r, b in wh.visible_markers(tuple(true))]
+            if any(a <= t < b for a, b in blackouts):
+                obs = []              # markers unavailable
+            pending.append((t + obs_delay, obs))
+            obs = []
+            while pending and pending[0][0] <= t:
+                obs += pending.pop(0)[1]      # delivered late
+            t0 = time.perf_counter()
             pf.update(obs)
+            cpu_pf += time.perf_counter() - t0
+            t0 = time.perf_counter()
+            speed = abs(inc[1]) / dt
+            ekfs['ekf'].update(obs, speed, abs(gyro - ekfs['ekf'].x[3]),
+                               EKF_LATENCY)
+            ekfs['ekf_odom'].update(obs, speed, abs(inc[0] + inc[2]) / dt,
+                                    EKF_LATENCY)
+            cpu_ekf += time.perf_counter() - t0
         px, py, pth, _ = pf.estimate()
+        e = ekfs['ekf'].estimate()
 
         # --- control -----------------------------------------------
-        est = {'pf': (px, py, pth), 'odom': dr,
+        est = {'pf': (px, py, pth), 'odom': dr, 'ekf': e[:3],
                'truth': tuple(true)}[pose_source]
         v_cmd = w_cmd = 0.0
         if t >= start_delay:
@@ -96,9 +149,12 @@ def run_mission(orders=DEFAULT_ORDERS, pose_source='pf', seed=1,
             status = 'collision'
             break
         dr = noisy.step(tuple(true))     # clean wheel odometry -> noisy
+        gyro = w_act + bias + rng_g.normal(0.0, GYRO_STD)
 
         if step % log_every == 0:
             traj.append((round(t, 3), *true, *dr, px, py, pth))
+            est_log.append((*e[:4], *ekfs['ekf_odom'].estimate()[:3],
+                            *ekfs['gyro_dr'].estimate()[:3]))
         if record_every and step % round(record_every / dt) == 0:
             sub = pf.p[::4, :2].copy()
             seen = [i for i, _, _ in wh.visible_markers(tuple(true))]
@@ -108,8 +164,13 @@ def run_mission(orders=DEFAULT_ORDERS, pose_source='pf', seed=1,
         t += dt
 
     traj.append((round(t, 3), *true, *dr, px, py, pth))
+    est_log.append((*e[:4], *ekfs['ekf_odom'].estimate()[:3],
+                    *ekfs['gyro_dr'].estimate()[:3]))
     return {'orders': seq, 'waypoints': wps, 'traj': traj, 'picks': picks,
-            'status': status, 'time': t, 'frames': frames}
+            'status': status, 'time': t, 'frames': frames,
+            'est': est_log, 'gyro_bias': bias,
+            'cpu_pf': cpu_pf / max(step, 1),
+            'cpu_ekf': cpu_ekf / max(step, 1)}
 
 
 def save_run(res, out_dir):
@@ -200,7 +261,7 @@ def main():
     ap.add_argument('--orders', default=','.join(DEFAULT_ORDERS),
                     help='comma-separated pick slots, e.g. R0-S2,R1-N3')
     ap.add_argument('--pose-source', default='pf',
-                    choices=['pf', 'odom', 'truth'])
+                    choices=['pf', 'ekf', 'odom', 'truth'])
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--out', default=None, help='output folder')
     ap.add_argument('--gif', default=None, help='write an animated GIF')
