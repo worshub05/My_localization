@@ -176,3 +176,23 @@ ros2 launch my_localization audit.launch.py headless:=true   # omit headless to 
 
 Same robot, route and camera; only the pose source differs. Without localization the camera
 is aimed at the wrong place and almost nothing is read. Evidence: `results/gazebo_audit/`.
+
+## Camera-based markers (Day 4)
+
+The particle filter can take its landmark observations from the robot's own
+front RGB camera instead of the simulator's virtual marker sensor
+(`markers:=camera`). Each of the 46 landmarks is an ArUco 4x4 tag. The
+detector finds the tags, runs planar PnP (IPPE_SQUARE) on the corners and
+publishes range and bearing on `/landmark_obs`, the same message the virtual
+sensor used. Tags beyond 5 m are ignored, because they are under about 25 px
+wide and give noisy range. It works on OpenCV 4.6 and 4.7 or newer.
+
+| Run (Gazebo, 24 slots) | Found | False alarms | Labels read | Duration |
+|---|---|---|---|---|
+| PF, virtual markers | 6/6 | 0 | 45/45 | 517 s |
+| PF, camera markers | 6/6 | 0 | 45/45 | 528 s |
+| Odometry only | 3/6 | 40 | 2/45 | 1100 s* |
+
+*Odometry-only duration is inflated by retries; compare reads and false alarms.
+
+Results are in `results/gazebo_audit/camera_full` and `camera_quick`.
