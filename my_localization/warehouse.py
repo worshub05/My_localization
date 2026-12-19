@@ -41,7 +41,7 @@ DOCK = (0.0, 0.0)
 PACK = (12.0, 5.0)
 ROBOT_RADIUS = 0.25                      # conservative footprint radius
 MARKER_OFFSET = 0.03                     # marker plate in front of surface
-MARKER_HEIGHT = 0.6
+MARKER_HEIGHT = 0.45      # plate centre; clear of the shelf labels (>= 0.84 m)
 
 # Racks as axis-aligned boxes (xmin, xmax, ymin, ymax), between aisles
 RACKS = tuple(

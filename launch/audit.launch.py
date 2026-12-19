@@ -14,6 +14,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
                             RegisterEventHandler, Shutdown)
+from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (LaunchConfiguration, PythonExpression,
@@ -32,6 +33,7 @@ def generate_launch_description():
         DeclareLaunchArgument('slots', default_value='quick'),
         DeclareLaunchArgument('pose_source', default_value='pf'),
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument('markers', default_value='virtual'),
     ]
     gz = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
@@ -53,15 +55,23 @@ def generate_launch_description():
             '/ground_truth@nav_msgs/msg/Odometry[gz.msgs.Odometry',
             '/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
             '/ee_camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/front_rgbd/image@sensor_msgs/msg/Image[gz.msgs.Image',
         ] + [f'/{c}@std_msgs/msg/Float64]gz.msgs.Double' for c in ARM_CMDS])
 
     sim_time = {'use_sim_time': True}
     noisy_odom = Node(package='my_localization',
                       executable='noisy_odom_node', output='screen',
                       parameters=[sim_time])
+    use_camera = PythonExpression(
+        ["'", LaunchConfiguration('markers'), "' == 'camera'"])
     marker_sensor = Node(package='my_localization',
                          executable='marker_sensor_node', output='screen',
-                         parameters=[sim_time])
+                         parameters=[sim_time],
+                         condition=UnlessCondition(use_camera))
+    fiducial_detector = Node(package='my_localization',
+                             executable='fiducial_detector_node',
+                             output='screen', parameters=[sim_time],
+                             condition=IfCondition(use_camera))
     pf = Node(package='my_localization', executable='particle_filter_node',
               output='screen',
               parameters=[sim_time, {'landmark_map': 'warehouse'}])
@@ -74,4 +84,4 @@ def generate_launch_description():
     stop = RegisterEventHandler(OnProcessExit(
         target_action=audit, on_exit=[Shutdown(reason='Audit finished')]))
     return LaunchDescription(args + [gz, bridge, noisy_odom, marker_sensor,
-                                     pf, audit, stop])
+                                     fiducial_detector, pf, audit, stop])

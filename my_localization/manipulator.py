@@ -52,6 +52,10 @@ ARM_JOINTS = ('lift_joint', 'arm_yaw_joint', 'shoulder_joint', 'elbow_joint',
 LIDAR_XYZ = (0.22, 0.0, 0.10)
 IMU_XYZ = (0.0, 0.0, 0.0)
 FRONT_CAMERA_XYZ = (0.27, 0.0, 0.20)
+FRONT_CAMERA_PITCH = 0.15          # rad, nose up (tags are above the camera)
+FRONT_CAMERA_HFOV = 1.2
+FRONT_CAMERA_PITCH = 0.15          # rad, nose up (tags are above the camera)
+FRONT_CAMERA_HFOV = 1.2
 
 # Folded pose used while driving: the end effector stays inside the chassis
 STOW = {'lift_joint': 0.0, 'arm_yaw_joint': 0.0, 'shoulder_joint': -1.5,

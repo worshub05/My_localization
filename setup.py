@@ -37,6 +37,8 @@ setup(
             'particle_filter_node = '
             'my_localization.particle_filter_node:main',
             'logger_node = my_localization.logger_node:main',
+            'fiducial_detector_node = '
+            'my_localization.fiducial_detector_node:main',
             'marker_sensor_node = '
             'my_localization.marker_sensor_node:main',
             'mission_node = my_localization.mission_node:main',

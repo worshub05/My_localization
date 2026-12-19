@@ -21,6 +21,7 @@ import generate_warehouse_world as g  # noqa: E402
 from my_localization import inventory as inv  # noqa: E402
 from my_localization import manipulator as mp  # noqa: E402
 import make_labels  # noqa: E402
+from my_localization import fiducials as fid  # noqa: E402
 
 GRAY = '0.30 0.30 0.33 1'
 YELLOW = '0.95 0.75 0.05 1'
@@ -120,9 +121,9 @@ def manipulator_block(name='mobile_manipulator'):
           <topic>imu</topic><update_rate>100</update_rate><always_on>1</always_on>
         </sensor>
         <sensor name="front_rgbd" type="rgbd_camera">
-          <pose>{fx:g} {fy:g} {fz:g} 0 0 0</pose>
+          <pose>{fx:g} {fy:g} {fz:g} 0 {-mp.FRONT_CAMERA_PITCH:g} 0</pose>
           <topic>front_rgbd</topic><update_rate>10</update_rate><always_on>1</always_on>
-          <camera><horizontal_fov>1.2</horizontal_fov>
+          <camera><horizontal_fov>{mp.FRONT_CAMERA_HFOV:g}</horizontal_fov>
             <image><width>424</width><height>240</height></image>
             <clip><near>0.1</near><far>8.0</far></clip></camera>
         </sensor>
@@ -235,6 +236,31 @@ def label_models():
     return '\n'.join(out)
 
 
+TAG_DIR = os.path.join(make_labels.TEX_DIR, 'tags')
+
+
+def make_tag_textures():
+    """One ArUco plate texture per marker id."""
+    import cv2
+    os.makedirs(TAG_DIR, exist_ok=True)
+    for i in range(len(g.wh.MARKERS)):
+        cv2.imwrite(os.path.join(TAG_DIR, f'tag_{i}.png'), fid.tag_texture(i))
+
+
+def tag_marker(i, x, y, nx, ny):
+    """Plate carrying the ArUco tag for marker i (replaces the stand-in)."""
+    t, s = 0.01, fid.PLATE_SIZE
+    sx, sy = (t, s) if nx else (s, t)
+    tex = os.path.join(TAG_DIR, f'tag_{i}.png')
+    return (f'    <model name="tag_{i}"><static>true</static>'
+            f'<pose>{x:g} {y:g} {g.wh.MARKER_HEIGHT:g} 0 0 0</pose>'
+            f'<link name="l"><visual name="v"><geometry><box><size>{sx} {sy} '
+            f'{s}</size></box></geometry><material><ambient>1 1 1 1</ambient>'
+            f'<diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>{tex}'
+            f'</albedo_map><metalness>0.0</metalness><roughness>1.0</roughness>'
+            f'</metal></pbr></material></visual></link></model>')
+
+
 def world_plugins(render):
     return f'''    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
@@ -251,6 +277,8 @@ def main():
     g.robot_block = lambda *a, **k: manipulator_block()
     out = os.path.join(ROOT, 'worlds', 'warehouse_manipulator.sdf')
     make_labels.main()
+    make_tag_textures()
+    g.marker = tag_marker
     text = g.build().replace('  </world>', label_models() + '\n  </world>')
     with open(out, 'w') as f:
         f.write(text)
