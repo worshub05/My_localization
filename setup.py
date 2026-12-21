@@ -44,6 +44,7 @@ setup(
             'mission_node = my_localization.mission_node:main',
             'audit_node = my_localization.audit_node:main',
             'ekf_node = my_localization.ekf_node:main',
+            'safety_node = my_localization.safety_node:main',
             'manipulator_selftest_node = '
             'my_localization.manipulator_selftest_node:main',
         ],

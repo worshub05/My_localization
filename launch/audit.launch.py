@@ -58,6 +58,7 @@ def generate_launch_description():
             '/ee_camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
             '/front_rgbd/image@sensor_msgs/msg/Image[gz.msgs.Image',
             '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
+            '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
         ] + [f'/{c}@std_msgs/msg/Float64]gz.msgs.Double' for c in ARM_CMDS])
 
     sim_time = {'use_sim_time': True}
@@ -80,8 +81,11 @@ def generate_launch_description():
     ekf = Node(package='my_localization', executable='ekf_node',
                output='screen',
                parameters=[sim_time, {'landmark_map': 'warehouse'}])
+    safety = Node(package='my_localization', executable='safety_node',
+                  output='screen', parameters=[sim_time])
     audit = Node(package='my_localization', executable='audit_node',
                  output='screen',
+                 remappings=[('cmd_vel', 'cmd_vel_raw')],
                  parameters=[sim_time,
                              {'slots': LaunchConfiguration('slots'),
                               'pose_source': LaunchConfiguration(
@@ -89,5 +93,5 @@ def generate_launch_description():
     stop = RegisterEventHandler(OnProcessExit(
         target_action=audit, on_exit=[Shutdown(reason='Audit finished')]))
     return LaunchDescription(args + [gz, bridge, noisy_odom, marker_sensor,
-                                     fiducial_detector, pf, ekf, audit,
-                                     stop])
+                                     fiducial_detector, pf, ekf, safety,
+                                     audit, stop])

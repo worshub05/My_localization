@@ -236,3 +236,25 @@ and the particle filter 4.2 cm on the same run. Evidence: `results/gazebo_audit/
 A first attempt with an earlier version of the filter lost the robot (5/6, 3 false alarms); the fix
 was to learn the gyro bias only while standing still, widen the noise on delayed detections and
 re-localise from the tags when every marker is rejected.
+
+## Obstacle stop (Day 7)
+
+`safety_node` sits between the mission and the wheels. It slows the robot when the 2D LiDAR sees
+something in the corridor ahead, stops it about 30 cm short and resumes when the path is clear.
+Without a recent scan it does not drive forward. It waits and does not plan around the obstacle.
+
+In Gazebo (quick audit on the EKF) a box dropped in the route stopped the robot 0.29 m away; it
+resumed after the box was removed (85 s wait) and finished 6/6 with 0 false alarms.
+Try it with `scripts/obstacle.sh add` and `scripts/obstacle.sh remove`.
+Evidence: `results/gazebo_audit/obstacle/`.
+
+## Obstacle stop (Day 7)
+
+`safety_node` sits between the mission and the wheels. It slows the robot when the 2D LiDAR sees
+something in the corridor ahead, stops it about 30 cm short and resumes when the path is clear.
+Without a recent scan it does not drive forward. It waits and does not plan around the obstacle.
+
+In Gazebo (quick audit on the EKF) a box dropped in the route stopped the robot 0.29 m away; it
+resumed after the box was removed (85 s wait) and finished 6/6 with 0 false alarms.
+Try it with `scripts/obstacle.sh add` and `scripts/obstacle.sh remove`.
+Evidence: `results/gazebo_audit/obstacle/`.
