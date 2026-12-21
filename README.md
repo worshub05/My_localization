@@ -258,3 +258,9 @@ In Gazebo (quick audit on the EKF) a box dropped in the route stopped the robot 
 resumed after the box was removed (85 s wait) and finished 6/6 with 0 false alarms.
 Try it with `scripts/obstacle.sh add` and `scripts/obstacle.sh remove`.
 Evidence: `results/gazebo_audit/obstacle/`.
+
+## Full audit on the EKF
+
+All 24 slots, camera markers, navigating on `/ekf_pose` with the obstacle stop running:
+**6/6 discrepancies found, 0 false alarms, no false obstacle stops, 481 s simulated.**
+Evidence: `results/gazebo_audit/ekf_full/`.
