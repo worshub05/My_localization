@@ -264,3 +264,13 @@ Evidence: `results/gazebo_audit/obstacle/`.
 All 24 slots, camera markers, navigating on `/ekf_pose` with the obstacle stop running:
 **6/6 discrepancies found, 0 false alarms, no false obstacle stops, 481 s simulated.**
 Evidence: `results/gazebo_audit/ekf_full/`.
+
+## Arm collision and contact sensing (Day 9)
+
+The lift carriage, arm links, end effector and fingers have collision boxes and contact sensors;
+`safety_node` logs `ARM CONTACT` for any touch. `scripts/arm_contact_test.sh` lowers the arm onto
+a box to show that the sensors fire. The quick audit on the EKF then ran with no arm contacts
+(6/6, 0 false alarms, 288 s), and `test/test_arm_clearance.py` checks offline that the planned
+moves of the full audit stay more than 15 cm from racks and walls.
+Contact between the arm and the robot's own body is not detected.
+Evidence: `results/gazebo_audit/arm_contact/`.

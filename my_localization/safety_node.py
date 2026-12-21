@@ -9,6 +9,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from ros_gz_interfaces.msg import Contacts
 from sensor_msgs.msg import LaserScan
 
 from my_localization.obstacle import SpeedLimiter, gap_ahead
@@ -26,6 +27,8 @@ class SafetyNode(Node):
         self.scan_time = None
         self.stopped_at = None
         self.stops = 0
+        self.touched = {}
+        self.create_subscription(Contacts, 'arm_contacts', self.touch_cb, 10)
         self.create_subscription(LaserScan, 'scan', self.scan_cb,
                                  qos_profile_sensor_data)
         self.create_subscription(Twist, 'cmd_vel_raw', self.cmd_cb, 10)
@@ -38,6 +41,14 @@ class SafetyNode(Node):
         self.gap = gap_ahead(msg.ranges, msg.angle_min, msg.angle_increment,
                              msg.range_min)
         self.scan_time = self.now()
+
+    def touch_cb(self, msg):
+        now = self.now()
+        for c in msg.contacts:
+            pair = (c.collision1.name, c.collision2.name)
+            if now - self.touched.get(pair, -1e9) > 2.0:
+                self.get_logger().error(f'ARM CONTACT: {pair[0]} <> {pair[1]}')
+            self.touched[pair] = now
 
     def cmd_cb(self, msg):
         now = self.now()

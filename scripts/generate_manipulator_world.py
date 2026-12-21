@@ -44,13 +44,44 @@ def inertial(m, size):
             f'<iyy>{iyy:.5f}</iyy><izz>{izz:.5f}</izz></inertia></inertial>')
 
 
+def solid(x, size):
+    """Collision box centred x along the link, with its contact sensor."""
+    w, d, h = size
+    return (f'        <collision name="c"><pose>{x:g} 0 0 0 0 0</pose>'
+            f'<geometry><box><size>{w:g} {d:g} {h:g}</size></box></geometry></collision>\n'
+            f'        <sensor name="touch" type="contact"><always_on>1</always_on>'
+            f'<update_rate>20</update_rate><contact><collision>c</collision>'
+            f'<topic>arm_contacts</topic></contact></sensor>')
+
+
+def solid(x, size):
+    """Collision box centred x along the link, with its contact sensor."""
+    w, d, h = size
+    return (f'        <collision name="c"><pose>{x:g} 0 0 0 0 0</pose>'
+            f'<geometry><box><size>{w:g} {d:g} {h:g}</size></box></geometry></collision>\n'
+            f'        <sensor name="touch" type="contact"><always_on>1</always_on>'
+            f'<update_rate>20</update_rate><contact><collision>c</collision>'
+            f'<topic>arm_contacts</topic></contact></sensor>')
+
+
+def solid(x, size):
+    """Collision box centred x along the link, with its contact sensor."""
+    w, d, h = size
+    return (f'        <collision name="c"><pose>{x:g} 0 0 0 0 0</pose>'
+            f'<geometry><box><size>{w:g} {d:g} {h:g}</size></box></geometry></collision>\n'
+            f'        <sensor name="touch" type="contact"><always_on>1</always_on>'
+            f'<update_rate>20</update_rate><contact><collision>c</collision>'
+            f'<topic>arm_contacts</topic></contact></sensor>')
+
+
 def arm_link(name, rel_to, pose, length, mass, color=GRAY, thick=0.05,
-             extra=''):
+             extra='', width=None):
     """Link that extends along +x for `length` (visual only, no collision)."""
     size = (length, thick, thick)
     return f'''      <link name="{name}">
         <pose relative_to="{rel_to}">{pose}</pose>
         {inertial(mass, size)}
+{solid(length / 2, (length, width or thick, thick))}
         <visual name="v"><pose>{length / 2:g} 0 0 0 0 0</pose>
           <geometry><box><size>{length} {thick} {thick}</size></box></geometry>{mat(color)}</visual>
 {extra}
@@ -143,12 +174,14 @@ def manipulator_block(name='mobile_manipulator'):
     carriage = f'''      <link name="lift_link">
         <pose relative_to="base_link">{cx:g} {cy:g} {cz:g} 0 0 0</pose>
         {inertial(1.5, (0.08, 0.14, 0.10))}
+{solid(0, (0.08, 0.14, 0.10))}
         <visual name="v"><geometry><box><size>0.08 0.14 0.10</size></box></geometry>{mat(YELLOW)}</visual>
       </link>'''
 
     fingers = ''.join(f'''      <link name="finger_{s}">
         <pose relative_to="ee_link">0.085 {y:g} 0 0 0 0</pose>
         {inertial(0.05, (0.06, 0.012, 0.03))}
+{solid(0, (0.06, 0.012, 0.03))}
         <visual name="v"><geometry><box><size>0.06 0.012 0.03</size></box></geometry>{mat(BLACK)}</visual>
       </link>''' for s, y in (('l', 0.05), ('r', -0.05)))
 
@@ -169,7 +202,7 @@ def manipulator_block(name='mobile_manipulator'):
         arm_link('upper_arm', 'shoulder_link', '0 0 0 0 0 0', mp.UPPER_ARM, 0.8),
         arm_link('forearm', 'upper_arm', f'{mp.UPPER_ARM:g} 0 0 0 0 0', mp.FOREARM, 0.6),
         arm_link('wrist_link', 'forearm', f'{mp.FOREARM:g} 0 0 0 0 0', mp.WRIST, 0.3, YELLOW, 0.06),
-        arm_link('ee_link', 'wrist_link', f'{mp.WRIST:g} 0 0 0 0 0', mp.EE_LENGTH, 0.5, GRAY, 0.05, ee_extra),
+        arm_link('ee_link', 'wrist_link', f'{mp.WRIST:g} 0 0 0 0 0', mp.EE_LENGTH, 0.5, GRAY, 0.05, ee_extra, width=0.12),
         fingers,
     ]
     L = mp.LIMITS
@@ -269,7 +302,8 @@ def world_plugins(render):
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
     <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>{render}</render_engine></plugin>
-    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>'''
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>'''
 
 
 def main():

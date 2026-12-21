@@ -1,0 +1,44 @@
+{
+  "scanned": 12,
+  "verdicts_correct": 12,
+  "labels_present": 9,
+  "labels_read_correctly": 9,
+  "discrepancies_in_scope": 6,
+  "discrepancies_found": 6,
+  "false_alarms": 0,
+  "completed": true,
+  "duration_s": 288.35,
+  "pose_source": "ekf",
+  "stops": [
+    {
+      "stop": "a1_5",
+      "t": 34.150000000000006,
+      "pose_error_m": 0.037636968316130746
+    },
+    {
+      "stop": "a1_7",
+      "t": 49.650000000000006,
+      "pose_error_m": 0.028090777078031908
+    },
+    {
+      "stop": "a0_9",
+      "t": 89.05000000000001,
+      "pose_error_m": 0.010458158354305674
+    },
+    {
+      "stop": "a3_9",
+      "t": 151.9,
+      "pose_error_m": 0.02712135104896338
+    },
+    {
+      "stop": "a2_5",
+      "t": 200.2,
+      "pose_error_m": 0.031118626745527442
+    },
+    {
+      "stop": "a2_3",
+      "t": 230.70000000000002,
+      "pose_error_m": 0.021074042838239066
+    }
+  ]
+}

@@ -59,6 +59,7 @@ def generate_launch_description():
             '/front_rgbd/image@sensor_msgs/msg/Image[gz.msgs.Image',
             '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
             '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
+            '/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts',
         ] + [f'/{c}@std_msgs/msg/Float64]gz.msgs.Double' for c in ARM_CMDS])
 
     sim_time = {'use_sim_time': True}

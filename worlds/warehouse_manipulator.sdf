@@ -7,6 +7,7 @@
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
     <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
 
     <light type="directional" name="sun">
       <pose>0 0 10 0 0 0</pose><direction>-0.5 0.1 -0.9</direction>
@@ -147,11 +148,15 @@
       <link name="lift_link">
         <pose relative_to="base_link">-0.14 0 0.35 0 0 0</pose>
         <inertial><mass>1.5</mass><inertia><ixx>0.00370</ixx><iyy>0.00205</iyy><izz>0.00325</izz></inertia></inertial>
+        <collision name="c"><pose>0 0 0 0 0 0</pose><geometry><box><size>0.08 0.14 0.1</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><geometry><box><size>0.08 0.14 0.10</size></box></geometry><material><ambient>0.95 0.75 0.05 1</ambient><diffuse>0.95 0.75 0.05 1</diffuse></material></visual>
       </link>
       <link name="shoulder_link">
         <pose relative_to="lift_link">0 0 0.08 0 0 0</pose>
         <inertial><mass>0.4</mass><inertia><ixx>0.00100</ixx><iyy>0.00100</iyy><izz>0.00100</izz></inertia></inertial>
+        <collision name="c"><pose>0.03 0 0 0 0 0</pose><geometry><box><size>0.06 0.08 0.08</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><pose>0.03 0 0 0 0 0</pose>
           <geometry><box><size>0.06 0.08 0.08</size></box></geometry><material><ambient>0.95 0.75 0.05 1</ambient><diffuse>0.95 0.75 0.05 1</diffuse></material></visual>
 
@@ -159,6 +164,8 @@
       <link name="upper_arm">
         <pose relative_to="shoulder_link">0 0 0 0 0 0</pose>
         <inertial><mass>0.8</mass><inertia><ixx>0.00100</ixx><iyy>0.00833</iyy><izz>0.00833</izz></inertia></inertial>
+        <collision name="c"><pose>0.175 0 0 0 0 0</pose><geometry><box><size>0.35 0.05 0.05</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><pose>0.175 0 0 0 0 0</pose>
           <geometry><box><size>0.35 0.05 0.05</size></box></geometry><material><ambient>0.30 0.30 0.33 1</ambient><diffuse>0.30 0.30 0.33 1</diffuse></material></visual>
 
@@ -166,6 +173,8 @@
       <link name="forearm">
         <pose relative_to="upper_arm">0.35 0 0 0 0 0</pose>
         <inertial><mass>0.6</mass><inertia><ixx>0.00100</ixx><iyy>0.00462</iyy><izz>0.00462</izz></inertia></inertial>
+        <collision name="c"><pose>0.15 0 0 0 0 0</pose><geometry><box><size>0.3 0.05 0.05</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><pose>0.15 0 0 0 0 0</pose>
           <geometry><box><size>0.3 0.05 0.05</size></box></geometry><material><ambient>0.30 0.30 0.33 1</ambient><diffuse>0.30 0.30 0.33 1</diffuse></material></visual>
 
@@ -173,6 +182,8 @@
       <link name="wrist_link">
         <pose relative_to="forearm">0.3 0 0 0 0 0</pose>
         <inertial><mass>0.3</mass><inertia><ixx>0.00100</ixx><iyy>0.00100</iyy><izz>0.00100</izz></inertia></inertial>
+        <collision name="c"><pose>0.04 0 0 0 0 0</pose><geometry><box><size>0.08 0.06 0.06</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><pose>0.04 0 0 0 0 0</pose>
           <geometry><box><size>0.08 0.06 0.06</size></box></geometry><material><ambient>0.95 0.75 0.05 1</ambient><diffuse>0.95 0.75 0.05 1</diffuse></material></visual>
 
@@ -180,6 +191,8 @@
       <link name="ee_link">
         <pose relative_to="wrist_link">0.08 0 0 0 0 0</pose>
         <inertial><mass>0.5</mass><inertia><ixx>0.00100</ixx><iyy>0.00100</iyy><izz>0.00100</izz></inertia></inertial>
+        <collision name="c"><pose>0.05 0 0 0 0 0</pose><geometry><box><size>0.1 0.12 0.05</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><pose>0.05 0 0 0 0 0</pose>
           <geometry><box><size>0.1 0.05 0.05</size></box></geometry><material><ambient>0.30 0.30 0.33 1</ambient><diffuse>0.30 0.30 0.33 1</diffuse></material></visual>
         <visual name="palm"><pose>0.05 0 0 0 0 0</pose>
@@ -195,10 +208,14 @@
       <link name="finger_l">
         <pose relative_to="ee_link">0.085 0.05 0 0 0 0</pose>
         <inertial><mass>0.05</mass><inertia><ixx>0.00100</ixx><iyy>0.00100</iyy><izz>0.00100</izz></inertia></inertial>
+        <collision name="c"><pose>0 0 0 0 0 0</pose><geometry><box><size>0.06 0.012 0.03</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><geometry><box><size>0.06 0.012 0.03</size></box></geometry><material><ambient>0.08 0.08 0.08 1</ambient><diffuse>0.08 0.08 0.08 1</diffuse></material></visual>
       </link>      <link name="finger_r">
         <pose relative_to="ee_link">0.085 -0.05 0 0 0 0</pose>
         <inertial><mass>0.05</mass><inertia><ixx>0.00100</ixx><iyy>0.00100</iyy><izz>0.00100</izz></inertia></inertial>
+        <collision name="c"><pose>0 0 0 0 0 0</pose><geometry><box><size>0.06 0.012 0.03</size></box></geometry></collision>
+        <sensor name="touch" type="contact"><always_on>1</always_on><update_rate>20</update_rate><contact><collision>c</collision><topic>arm_contacts</topic></contact></sensor>
         <visual name="v"><geometry><box><size>0.06 0.012 0.03</size></box></geometry><material><ambient>0.08 0.08 0.08 1</ambient><diffuse>0.08 0.08 0.08 1</diffuse></material></visual>
       </link>
       <joint name="left_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel</child><axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis></joint>
