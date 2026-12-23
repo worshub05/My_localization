@@ -1,0 +1,54 @@
+{
+  "scanned": 12,
+  "verdicts_correct": 12,
+  "labels_present": 9,
+  "labels_read_correctly": 9,
+  "discrepancies_in_scope": 6,
+  "discrepancies_found": 6,
+  "false_alarms": 0,
+  "completed": true,
+  "duration_s": 211.8,
+  "pose_source": "ekf",
+  "stops": [
+    {
+      "stop": "a1_3",
+      "t": 30.150000000000002,
+      "pose_error_m": 0.053837019410425464
+    },
+    {
+      "stop": "a2_7",
+      "t": 88.7,
+      "pose_error_m": 0.027545677794266005
+    },
+    {
+      "stop": "a2_9",
+      "t": 100.9,
+      "pose_error_m": 0.01407890091037856
+    },
+    {
+      "stop": "a0_7",
+      "t": 143.8,
+      "pose_error_m": 0.03247056772125291
+    },
+    {
+      "stop": "a0_5",
+      "t": 155.9,
+      "pose_error_m": 0.019382877460521888
+    },
+    {
+      "stop": "a0_3",
+      "t": 182.35,
+      "pose_error_m": 0.0185136419078195
+    }
+  ],
+  "arm": {
+    "looks": 15,
+    "second_moves": 0,
+    "worst_error": 0.006167652574850413
+  },
+  "delivery": {
+    "picked": true,
+    "placed": true,
+    "error_m": 0.015219660068383663
+  }
+}

@@ -5,6 +5,9 @@ holds a SKU string. `EXPECTED` is what the warehouse system believes is on
 each shelf; `DISCREPANCIES` is what is physically there when it differs
 (wrong item, or the label is missing). The audit robot has to find them.
 """
+import os
+import random
+
 from my_localization import warehouse as wh
 
 LEVEL_Z = (0.95, 1.30)               # height of the label on each level (m)
@@ -42,6 +45,21 @@ DISCREPANCIES = {
 
 # Short audit: one stop per aisle position, includes every discrepancy
 QUICK_SLOTS = ['R0-S4', 'R0-N2', 'R1-N1', 'R1-S3', 'R2-S2', 'R2-N4']
+
+
+def scenario(seed):
+    """A random layout: 3 wrong items and 3 missing labels, 6 pick slots."""
+    rng = random.Random(seed)
+    slots = rng.sample(all_slots(), 6)
+    wrong = {s: f'SKU-{rng.randrange(5000, 9999)}' for s in slots[:3]}
+    changes = {label_key(s, rng.randrange(len(LEVEL_Z))): wrong.get(s)
+               for s in slots}
+    return changes, slots
+
+
+# set by the benchmark; without it the layout above is used
+if os.environ.get('AUDIT_SEED'):
+    DISCREPANCIES, QUICK_SLOTS = scenario(int(os.environ['AUDIT_SEED']))
 
 
 def actual_sku(key):

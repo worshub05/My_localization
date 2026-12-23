@@ -13,6 +13,7 @@ Each odometry step is split into (rot1, trans, rot2). Two error types:
 The corrupted increments are integrated into a dead-reckoning pose,
 published on /noisy_odom. The particle filter only ever sees this topic.
 """
+import os
 import math
 
 import rclpy
@@ -34,7 +35,7 @@ class NoisyOdomNode(Node):
         # Systematic calibration error
         self.declare_parameter('trans_scale', 1.02)  # +2 % distance
         self.declare_parameter('rot_scale', 1.04)    # +4 % rotation
-        self.declare_parameter('seed', 42)
+        self.declare_parameter('seed', int(os.environ.get('AUDIT_SEED') or 42))
 
         p = self.get_parameter
         self.model = NoisyOdometry(

@@ -44,6 +44,18 @@ class Delivery:
     def clock(self):
         return self.node.get_clock().now().nanoseconds * 1e-9
 
+    def where(self, label):
+        """Log the parcel and the pose error (ground truth, for debugging)."""
+        n = self.node
+        if self.parcel is None or n.truth is None:
+            return
+        x, y, z = self.parcel
+        turn = math.remainder(n.pose[2] - n.truth[2], math.tau)
+        self.log(f'{label}: parcel off target x {x - dc.PLACE_XY[0]:+.3f} '
+                 f'y {y - dc.PLACE_XY[1]:+.3f} z {z - dc.PARCEL_Z:+.3f}, '
+                 f'pose error {math.dist(n.pose[:2], n.truth[:2]):.3f} m '
+                 f'{math.degrees(turn):+.1f} deg')
+
     # --- steps (generators that yield once per tick) ----------------------
     def wait(self, seconds):
         end = self.clock() + seconds
@@ -132,19 +144,31 @@ class Delivery:
         yield from self.arm(self.carry)
         self.result['picked'] = True
 
+    def aim_at_table(self):
+        point = dc.base_point(self.node.pose, dc.PLACE_XY, dc.PARCEL_Z + 0.005)
+        return point, dc.grasp_joints(point)
+
     def place(self):
-        target = dc.base_point(self.node.pose, dc.PLACE_XY,
-                               dc.PARCEL_Z + 0.005)
-        down = dc.grasp_joints(target)
+        yield from self.wait(1.5)            # let the robot come to rest
+        first, down = self.aim_at_table()
         if down is None:
             self.log('table out of reach, parcel not placed')
             return
+        yield from self.arm(dict(down, lift_joint=down['lift_joint'] + 0.12))
+        # the base may have moved while the arm swung round: aim again
+        point, again = self.aim_at_table()
+        down = again or down
+        self.log(f'aim corrected by {math.dist(first, point):.3f} m')
         above = dict(down, lift_joint=down['lift_joint'] + 0.12)
         yield from self.arm(above)
         yield from self.arm(down)
+        self.log(f'arm error at release {self.node.arm_error(down):.3f}')
+        self.where('before release')
         yield from self.joint('detach')
         yield from self.grip(dc.OPEN)
+        self.where('gripper open')
         yield from self.arm(above)
+        self.where('arm lifted')
         yield from self.arm(dict(mp.STOW, lift_joint=above['lift_joint']))
         yield from self.arm(mp.STOW)
 
@@ -171,6 +195,7 @@ class Delivery:
             yield
         n.drive()
         yield from self.wait(1.0)
+        self.where('at the end')
         if self.parcel is not None:
             err = math.dist(self.parcel[:2], dc.PLACE_XY)
             on_table = abs(self.parcel[2] - dc.PARCEL_Z) < 0.03

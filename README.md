@@ -286,3 +286,17 @@ In Gazebo the quick audit went from 288 s to 266 s, with no second moves in 15 l
 error of 0.006 and no arm contacts (6/6, 0 false alarms). Evidence: `results/gazebo_audit/arm_tuned/`.
 
 Parcel delivery (`deliver:=true`): the gripper holds the parcel with a simulated detachable joint, not friction.
+
+## Benchmark (Gazebo, headless)
+
+10 runs, each with a random shelf layout (3 wrong items, 3 missing labels) and
+its own odometry noise seed: `scripts/benchmark_gazebo.sh 1 10`.
+Results: [results/benchmark/summary.md](results/benchmark/summary.md).
+
+- Discrepancies found: 60/60, 0 false alarms
+- Parcels placed: 10/10, placement error 0.003 to 0.015 m
+- Simulation only; odometry noise is added in software.
+
+An earlier version dropped the parcel in 2 of 5 runs: the place target computed
+on arrival was several centimetres off. The robot now waits, then aims again
+once the arm is over the table. The 10 runs above use the fixed code.
