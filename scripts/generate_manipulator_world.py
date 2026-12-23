@@ -38,9 +38,9 @@ def box_inertia(m, sx, sy, sz):
             m / 12 * (sx * sx + sy * sy))
 
 
-def inertial(m, size):
+def inertial(m, size, x=0.0):
     ixx, iyy, izz = (max(v, 1e-3) for v in box_inertia(m, *size))
-    return (f'<inertial><mass>{m}</mass><inertia><ixx>{ixx:.5f}</ixx>'
+    return (f'<inertial><pose>{x:g} 0 0 0 0 0</pose><mass>{m}</mass><inertia><ixx>{ixx:.5f}</ixx>'
             f'<iyy>{iyy:.5f}</iyy><izz>{izz:.5f}</izz></inertia></inertial>')
 
 
@@ -80,7 +80,7 @@ def arm_link(name, rel_to, pose, length, mass, color=GRAY, thick=0.05,
     size = (length, thick, thick)
     return f'''      <link name="{name}">
         <pose relative_to="{rel_to}">{pose}</pose>
-        {inertial(mass, size)}
+        {inertial(mass, size, length / 2)}
 {solid(length / 2, (length, width or thick, thick))}
         <visual name="v"><pose>{length / 2:g} 0 0 0 0 0</pose>
           <geometry><box><size>{length} {thick} {thick}</size></box></geometry>{mat(color)}</visual>
@@ -102,11 +102,13 @@ def prismatic(name, parent, child, axis, lo, hi, effort=400, damping=5.0):
             f'<dynamics><damping>{damping}</damping></dynamics></axis></joint>')
 
 
-def controller(joint, topic, p, i, d, cmax):
+def controller(joint, topic, p, i, d, cmax, imax=1, offset=0):
     return (f'      <plugin filename="gz-sim-joint-position-controller-system" '
             f'name="gz::sim::systems::JointPositionController">'
             f'<joint_name>{joint}</joint_name><topic>{topic}</topic>'
             f'<p_gain>{p}</p_gain><i_gain>{i}</i_gain><d_gain>{d}</d_gain>'
+            f'<i_max>{imax}</i_max><i_min>-{imax}</i_min>'
+            f'<cmd_offset>{offset}</cmd_offset>'
             f'<cmd_max>{cmax}</cmd_max><cmd_min>-{cmax}</cmd_min></plugin>')
 
 
@@ -236,11 +238,11 @@ def manipulator_block(name='mobile_manipulator'):
         '''      <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
         <topic>joint_states</topic>
       </plugin>''',
-        controller('lift_joint', 'lift_cmd', 900, 5, 120, 400),
+        controller('lift_joint', 'lift_cmd', 1500, 2000, 170, 400, 10, 41),
         controller('arm_yaw_joint', 'arm_yaw_cmd', 60, 0.5, 8, 40),
-        controller('shoulder_joint', 'shoulder_cmd', 90, 1.0, 12, 60),
-        controller('elbow_joint', 'elbow_cmd', 60, 0.5, 8, 40),
-        controller('wrist_joint', 'wrist_cmd', 25, 0.2, 3, 15),
+        controller('shoulder_joint', 'shoulder_cmd', 250, 500, 20, 60, 25),
+        controller('elbow_joint', 'elbow_cmd', 150, 200, 12, 40, 10),
+        controller('wrist_joint', 'wrist_cmd', 40, 50, 1.2, 15, 2),
         controller('finger_l_joint', 'finger_l_cmd', 300, 0, 20, 40),
         controller('finger_r_joint', 'finger_r_cmd', 300, 0, 20, 40),
     ]

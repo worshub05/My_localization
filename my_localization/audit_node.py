@@ -116,6 +116,8 @@ class AuditNode(Node):
         self.retried = set()
         self.force_turn = set()
         self.finished_at = None
+        self.arm_errors = []        # joint error at each look
+        self.second_moves = 0
 
         self.create_subscription(Odometry, topic, self.on_pose, 20)
         self.create_subscription(Odometry, 'ground_truth', self.on_truth, 20)
@@ -178,7 +180,23 @@ class AuditNode(Node):
         if any(abs(q[j] - self.q_ref.get(j, 1e9)) > 0.004 for j in q):
             self.q_ref, self.q_ref_time = q, now
         waited = now - self.cmd_time
+        # on target and still: no need to wait any longer
+        if (self.arm_error(self.cmd_q) < 0.01 and waited > 0.3
+                and now - self.q_ref_time > 0.25):
+            return True
         return (waited > 1.0 and now - self.q_ref_time > 0.6) or waited > 9.0
+
+    def arm_error(self, target):
+        """Largest joint error (rad, or m for the lift) against target."""
+        return max(abs(target[j] - self.joints.get(j, 0.0))
+                   for j in JOINT_TOPICS if j in target)
+
+    def start_look(self, q, now):
+        self.q_cmd2 = q
+        self.item_state = 'LOOK'
+        self.item_t = now
+        self.last_decode_seq = self.img_seq
+        self.arm_errors.append(self.arm_error(self.q_target))
 
     # --- main loop --------------------------------------------------------
     def tick(self):
@@ -290,6 +308,10 @@ class AuditNode(Node):
         if self.item_state == 'AIM':
             self.command_arm(self.q_target, now)
             if self.settled(now):
+                if self.arm_error(self.q_target) < 0.01:
+                    self.start_look(self.q_target, now)
+                    return
+                self.second_moves += 1
                 # one correction for gravity sag measured in /joint_states
                 fix = {j: min(max(self.q_target[j] + 1.0 * (
                     self.q_target[j] - self.joints.get(j, 0.0)),
@@ -301,9 +323,7 @@ class AuditNode(Node):
         elif self.item_state == 'AIM2':
             self.command_arm(self.q_cmd2, now)
             if self.settled(now):
-                self.item_state = 'LOOK'
-                self.item_t = now
-                self.last_decode_seq = self.img_seq
+                self.start_look(self.q_cmd2, now)
         elif self.item_state == 'LOOK':
             self.command_arm(self.q_cmd2, now)
             if self.img is not None and self.img_seq > self.last_decode_seq:
@@ -344,13 +364,22 @@ class AuditNode(Node):
         self.send({'event': 'read', 'label': key, 'read': payload,
                    'verdict': verdict})
 
+    def arm_stats(self):
+        return {'looks': len(self.arm_errors),
+                'second_moves': self.second_moves,
+                'worst_error': max(self.arm_errors, default=0.0)}
+
     # --- results ----------------------------------------------------------
     def finish(self, t, completed):
         self.finished_at = t
         rep = inv.build_report(self.reads)
         rep.update({'completed': completed, 'duration_s': t,
                     'pose_source': self.pose_source,
-                    'stops': self.stop_log})
+                    'stops': self.stop_log, 'arm': self.arm_stats()})
+        a = rep['arm']
+        self.get_logger().info(
+            f'Arm: {a["looks"]} looks, {a["second_moves"]} second moves, '
+            f'worst error {a["worst_error"]:.4f}')
         self.write_outputs(rep)
         self.send({'event': 'complete', 'completed': completed, 't': t,
                    'summary': {k: v for k, v in rep.items()

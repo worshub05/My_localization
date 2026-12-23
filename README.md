@@ -274,3 +274,13 @@ a box to show that the sensors fire. The quick audit on the EKF then ran with no
 moves of the full audit stay more than 15 cm from racks and walls.
 Contact between the arm and the robot's own body is not detected.
 Evidence: `results/gazebo_audit/arm_contact/`.
+
+## Arm gain tuning (Day 10)
+
+The arm sagged because Gazebo limits a joint controller's integral term to 1 N·m unless `i_max` is
+set. The gains were retuned on a MuJoCo copy of the arm (with a constant holding force on the lift),
+and each link's mass was moved from its joint to its middle. The mission now takes a second
+correction move only if a joint is still more than 0.01 (rad or m) off.
+
+In Gazebo the quick audit went from 288 s to 266 s, with no second moves in 15 looks, a worst joint
+error of 0.006 and no arm contacts (6/6, 0 false alarms). Evidence: `results/gazebo_audit/arm_tuned/`.
