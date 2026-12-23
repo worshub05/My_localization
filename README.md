@@ -300,3 +300,5 @@ Results: [results/benchmark/summary.md](results/benchmark/summary.md).
 An earlier version dropped the parcel in 2 of 5 runs: the place target computed
 on arrival was several centimetres off. The robot now waits, then aims again
 once the arm is over the table. The 10 runs above use the fixed code.
+
+![Benchmark plots](results/benchmark/benchmark.png)
