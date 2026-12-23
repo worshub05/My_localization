@@ -32,6 +32,7 @@ def generate_launch_description():
 
     args = [
         DeclareLaunchArgument('slots', default_value='quick'),
+        DeclareLaunchArgument('deliver', default_value='false'),
         DeclareLaunchArgument('pose_source', default_value='pf'),
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('markers', default_value='virtual'),
@@ -60,6 +61,10 @@ def generate_launch_description():
             '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
             '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
             '/arm_contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts',
+            '/parcel/attach@std_msgs/msg/Empty]gz.msgs.Empty',
+            '/parcel/detach@std_msgs/msg/Empty]gz.msgs.Empty',
+            '/parcel/state@std_msgs/msg/String[gz.msgs.StringMsg',
+            '/parcel/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
         ] + [f'/{c}@std_msgs/msg/Float64]gz.msgs.Double' for c in ARM_CMDS])
 
     sim_time = {'use_sim_time': True}
@@ -89,6 +94,7 @@ def generate_launch_description():
                  remappings=[('cmd_vel', 'cmd_vel_raw')],
                  parameters=[sim_time,
                              {'slots': LaunchConfiguration('slots'),
+                              'deliver': LaunchConfiguration('deliver'),
                               'pose_source': LaunchConfiguration(
                                   'pose_source')}])
     stop = RegisterEventHandler(OnProcessExit(

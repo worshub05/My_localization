@@ -30,6 +30,7 @@ from my_localization import inventory as inv
 from my_localization import manipulator as mp
 from my_localization import warehouse as wh
 from my_localization.controller import PathFollower
+from my_localization.delivery import Delivery
 from my_localization.motion import yaw_from_quat
 from my_localization.shelf_scanner import decode_label, image_from_msg
 
@@ -60,6 +61,7 @@ class AuditNode(Node):
         self.declare_parameter('slots', 'quick')
         self.declare_parameter('pose_source', 'pf')
         self.declare_parameter('standoff', 0.35)
+        self.declare_parameter('deliver', False)
         self.declare_parameter('start_delay', 3.0)
         self.declare_parameter('v_max', 0.4)
         self.declare_parameter('w_max', 0.8)
@@ -118,6 +120,10 @@ class AuditNode(Node):
         self.finished_at = None
         self.arm_errors = []        # joint error at each look
         self.second_moves = 0
+        self.deliver = p('deliver')
+        self.delivery_steps = None
+        self.audit_time = None
+        self.delivery = Delivery(self)
 
         self.create_subscription(Odometry, topic, self.on_pose, 20)
         self.create_subscription(Odometry, 'ground_truth', self.on_truth, 20)
@@ -221,6 +227,11 @@ class AuditNode(Node):
             self.drive()
             self.command_arm(mp.STOW, now)
             if t > self.start_delay and self.settled(now):
+                self.state = 'SPAWN' if self.deliver else 'NAV'
+                self.spawn_steps = self.delivery.spawn()
+        elif self.state == 'SPAWN':
+            self.drive()
+            if next(self.spawn_steps, 'done') == 'done':
                 self.state = 'NAV'
         elif self.state == 'NAV':
             self.command_arm(mp.STOW, now)
@@ -229,8 +240,15 @@ class AuditNode(Node):
             for kind, tag in events:
                 if kind == 'arrived' and tag in self.stops:
                     self.begin_stop(tag, t)
+                elif kind == 'complete' and self.deliver:
+                    self.audit_time = t
+                    self.delivery_steps = self.delivery.run()
+                    self.state = 'DELIVER'
                 elif kind == 'complete':
                     self.finish(t, completed=True)
+        elif self.state == 'DELIVER':
+            if next(self.delivery_steps, 'done') == 'done':
+                self.finish(t, completed=True)
         elif self.state == 'SCAN':
             self.drive()
             self.scan_step(now, t)
@@ -372,10 +390,14 @@ class AuditNode(Node):
     # --- results ----------------------------------------------------------
     def finish(self, t, completed):
         self.finished_at = t
+        if self.audit_time is not None:
+            t = self.audit_time          # report the audit's own duration
         rep = inv.build_report(self.reads)
         rep.update({'completed': completed, 'duration_s': t,
                     'pose_source': self.pose_source,
                     'stops': self.stop_log, 'arm': self.arm_stats()})
+        if self.deliver:
+            rep['delivery'] = self.delivery.result
         a = rep['arm']
         self.get_logger().info(
             f'Arm: {a["looks"]} looks, {a["second_moves"]} second moves, '

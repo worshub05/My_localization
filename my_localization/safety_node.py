@@ -46,6 +46,9 @@ class SafetyNode(Node):
         now = self.now()
         for c in msg.contacts:
             pair = (c.collision1.name, c.collision2.name)
+            if any('::finger_' in n for n in pair) and any(
+                    n.startswith('parcel::') for n in pair):
+                continue                  # that is the gripper holding it
             if now - self.touched.get(pair, -1e9) > 2.0:
                 self.get_logger().error(f'ARM CONTACT: {pair[0]} <> {pair[1]}')
             self.touched[pair] = now

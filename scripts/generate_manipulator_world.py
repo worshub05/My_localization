@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 import generate_warehouse_world as g  # noqa: E402
 from my_localization import inventory as inv  # noqa: E402
+from my_localization import delivery_core as dc  # noqa: E402
 from my_localization import manipulator as mp  # noqa: E402
 import make_labels  # noqa: E402
 from my_localization import fiducials as fid  # noqa: E402
@@ -187,8 +188,8 @@ def manipulator_block(name='mobile_manipulator'):
         <visual name="v"><geometry><box><size>0.06 0.012 0.03</size></box></geometry>{mat(BLACK)}</visual>
       </link>''' for s, y in (('l', 0.05), ('r', -0.05)))
 
-    ee_extra = f'''        <visual name="palm"><pose>{mp.EE_LENGTH / 2:g} 0 0 0 0 0</pose>
-          <geometry><box><size>{mp.EE_LENGTH} 0.12 0.05</size></box></geometry>{mat(YELLOW)}</visual>
+    ee_extra = f'''        <visual name="palm"><pose>{mp.PALM_LENGTH / 2:g} 0 0 0 0 0</pose>
+          <geometry><box><size>{mp.PALM_LENGTH} 0.12 0.05</size></box></geometry>{mat(YELLOW)}</visual>
         <sensor name="ee_camera" type="camera">
           <pose>{mp.EE_CAMERA_X:g} 0 {mp.EE_CAMERA_Z:g} 0 0 0</pose>
           <topic>ee_camera/image</topic><update_rate>10</update_rate><always_on>1</always_on>
@@ -204,7 +205,7 @@ def manipulator_block(name='mobile_manipulator'):
         arm_link('upper_arm', 'shoulder_link', '0 0 0 0 0 0', mp.UPPER_ARM, 0.8),
         arm_link('forearm', 'upper_arm', f'{mp.UPPER_ARM:g} 0 0 0 0 0', mp.FOREARM, 0.6),
         arm_link('wrist_link', 'forearm', f'{mp.FOREARM:g} 0 0 0 0 0', mp.WRIST, 0.3, YELLOW, 0.06),
-        arm_link('ee_link', 'wrist_link', f'{mp.WRIST:g} 0 0 0 0 0', mp.EE_LENGTH, 0.5, GRAY, 0.05, ee_extra, width=0.12),
+        arm_link('ee_link', 'wrist_link', f'{mp.WRIST:g} 0 0 0 0 0', mp.PALM_LENGTH, 0.5, GRAY, 0.05, ee_extra, width=0.12),
         fingers,
     ]
     L = mp.LIMITS
@@ -221,6 +222,12 @@ def manipulator_block(name='mobile_manipulator'):
         prismatic('finger_r_joint', 'ee_link', 'finger_r', '0 1 0', *L['finger_r_joint'], effort=40, damping=1.0),
     ]
     plugins = [
+        '''      <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+        <parent_link>ee_link</parent_link><child_model>parcel</child_model><child_link>link</child_link>
+        <detach_topic>/parcel/detach</detach_topic><attach_topic>/parcel/attach</attach_topic>
+        <output_topic>/parcel/state</output_topic>
+        <suppress_child_warning>true</suppress_child_warning>
+      </plugin>''',
         f'''      <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
         <left_joint>left_wheel_joint</left_joint><right_joint>right_wheel_joint</right_joint>
         <wheel_separation>{sep}</wheel_separation><wheel_radius>{R}</wheel_radius>
@@ -281,7 +288,7 @@ def make_tag_textures():
     """One ArUco plate texture per marker id."""
     import cv2
     os.makedirs(TAG_DIR, exist_ok=True)
-    for i in range(len(g.wh.MARKERS)):
+    for i in [*range(len(g.wh.MARKERS)), dc.TAG_ID]:
         cv2.imwrite(os.path.join(TAG_DIR, f'tag_{i}.png'), fid.tag_texture(i))
 
 
@@ -297,6 +304,40 @@ def tag_marker(i, x, y, nx, ny):
             f'<diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>{tex}'
             f'</albedo_map><metalness>0.0</metalness><roughness>1.0</roughness>'
             f'</metal></pbr></material></visual></link></model>')
+
+
+def delivery_models():
+    """Two tables for the world, and worlds/parcel.sdf."""
+    def box(size):
+        return f'<geometry><box><size>{size}</size></box></geometry>'
+
+    def colour(c):
+        return f'<material><ambient>{c}</ambient><diffuse>{c}</diffuse></material>'
+
+    out = []
+    for name, (x, y) in (('pick_table', dc.PICK_XY), ('place_table', dc.PLACE_XY)):
+        top = box(f'{dc.TABLE_SIDE} {dc.TABLE_SIDE} {dc.TABLE_TOP}')
+        out.append(f'    <model name="{name}"><static>true</static>'
+                   f'<pose>{x:g} {y:g} {dc.TABLE_TOP / 2:g} 0 0 0</pose><link name="l">'
+                   f'<collision name="c">{top}</collision>'
+                   f'<visual name="v">{top}{colour(GRAY)}</visual></link></model>')
+    w, d, h = dc.PARCEL
+    body = box(f'{w} {d} {h}')
+    tag = os.path.join(TAG_DIR, f'tag_{dc.TAG_ID}.png')
+    parcel = (
+        f'<model name="parcel"><pose>{dc.PICK_XY[0]:g} {dc.PICK_XY[1]:g} {dc.PARCEL_Z:g} 0 0 0</pose>'
+        f'<link name="link">{inertial(0.1, dc.PARCEL)}'
+        f'<collision name="c">{body}</collision><visual name="v">{body}{colour(YELLOW)}</visual>'
+        f'<visual name="tag"><pose>0 {d / 2 + 0.001:g} {dc.TAG_DZ:g} 0 0 0</pose>'
+        f'{box(f"{dc.TAG_PLATE} 0.001 {dc.TAG_PLATE}")}<material><ambient>1 1 1 1</ambient>'
+        f'<diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>{tag}</albedo_map>'
+        f'<metalness>0.0</metalness><roughness>1.0</roughness></metal></pbr></material></visual></link>'
+        f'<plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">'
+        f'<odom_frame>world</odom_frame><robot_base_frame>link</robot_base_frame>'
+        f'<odom_topic>/parcel/odom</odom_topic><dimensions>3</dimensions></plugin></model>')
+    with open(os.path.join(ROOT, 'worlds', 'parcel.sdf'), 'w') as f:
+        f.write(f'<?xml version="1.0"?>\n<sdf version="1.9">{parcel}</sdf>\n')
+    return '\n'.join(out)
 
 
 def world_plugins(render):
@@ -318,7 +359,7 @@ def main():
     make_labels.main()
     make_tag_textures()
     g.marker = tag_marker
-    text = g.build().replace('  </world>', label_models() + '\n  </world>')
+    text = g.build().replace('  </world>', label_models() + '\n' + delivery_models() + '\n  </world>')
     with open(out, 'w') as f:
         f.write(text)
     print(f'Wrote {os.path.normpath(out)} (render engine: {args.render})')

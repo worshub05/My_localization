@@ -1,0 +1,8 @@
+[audit_node-8] [INFO] [1798034312.071076945] [audit_node]: Delivery: parcel on the pick table, gripper joint detached
+[audit_node-8] [INFO] [1798034727.731391724] [audit_node]: Delivery: going to fetch the parcel
+[audit_node-8] [INFO] [1798034753.277448949] [audit_node]: Delivery: camera found the parcel 0.040 m from where the pose estimate put it
+[audit_node-8] [INFO] [1798034759.163683567] [audit_node]: Delivery: gripper joint attached
+[audit_node-8] [INFO] [1798034821.641918292] [audit_node]: Delivery: gripper joint detached
+[audit_node-8] [INFO] [1798034897.929785891] [audit_node]: Delivery: finished: picked=True placed=True placement error 0.072 m
+[audit_node-8] [INFO] [1798034897.931407040] [audit_node]: Arm: 15 looks, 0 second moves, worst error 0.0062
+[audit_node-8] [INFO] [1798034898.042085767] [audit_node]: Audit complete in 267 s: 6/6 discrepancies found, 0 false alarms

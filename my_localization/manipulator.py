@@ -32,6 +32,7 @@ UPPER_ARM = 0.35
 FOREARM = 0.30
 WRIST = 0.08
 EE_LENGTH = 0.10
+PALM_LENGTH = 0.06                       # fingers reach past the palm
 EE_CAMERA_X = 0.06                       # camera position along ee_link
 EE_CAMERA_Z = 0.04                       # camera height above the ee_link axis
 BASE_Z = WHEEL_RADIUS                    # base_link centre height above floor

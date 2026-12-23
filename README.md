@@ -284,3 +284,5 @@ correction move only if a joint is still more than 0.01 (rad or m) off.
 
 In Gazebo the quick audit went from 288 s to 266 s, with no second moves in 15 looks, a worst joint
 error of 0.006 and no arm contacts (6/6, 0 false alarms). Evidence: `results/gazebo_audit/arm_tuned/`.
+
+Parcel delivery (`deliver:=true`): the gripper holds the parcel with a simulated detachable joint, not friction.
