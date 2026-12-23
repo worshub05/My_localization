@@ -24,7 +24,7 @@ for seed in $(seq "$first" "$last"); do
   export AUDIT_SEED=$seed
   build || { echo "STOP: build failed"; exit 1; }
   echo "=== seed $seed started $(date +%H:%M)"
-  ~/run_audit.sh bench$seed deliver:=true markers:=camera pose_source:=ekf \
+  bash scripts/run_audit.sh bench$seed deliver:=true markers:=camera pose_source:=ekf \
     >/dev/null 2>&1
   if [ -f results/audit/audit.json ]; then
     cp results/audit/audit.json $out/seed$seed.json

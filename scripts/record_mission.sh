@@ -28,7 +28,7 @@ recorder=$!
   '/overview/image@sensor_msgs/msg/Image[gz.msgs.Image' \
   --ros-args -r __node:=video_bridge >/dev/null 2>&1) &
 echo "=== recording started $(date +%H:%M)"
-~/run_audit.sh record deliver:=true markers:=camera pose_source:=ekf >/dev/null 2>&1
+bash scripts/run_audit.sh record deliver:=true markers:=camera pose_source:=ekf >/dev/null 2>&1
 for _ in $(seq 60); do kill -0 $recorder 2>/dev/null || break; sleep 1; done
 kill -TERM $recorder 2>/dev/null; wait $recorder 2>/dev/null
 grep -E "Delivery: finished|Audit (complete|stopped)" ~/audit_record.log |
