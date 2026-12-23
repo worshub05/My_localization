@@ -303,4 +303,3 @@ once the arm is over the table. The 10 runs above use the fixed code.
 
 ![Benchmark plots](results/benchmark/benchmark.png)
 
-![Benchmark plots](results/benchmark/benchmark.png)

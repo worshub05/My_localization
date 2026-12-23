@@ -349,6 +349,24 @@ def world_plugins(render):
     <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>'''
 
 
+def video_cameras(text):
+    """Cameras used only while recording: one follows, one sees everything."""
+    def camera(name, pose, fov, width, height):
+        return (f'<sensor name="{name}" type="camera"><pose>{pose}</pose>'
+                f'<topic>{name}/image</topic><update_rate>10</update_rate><always_on>1</always_on>'
+                f'<camera><horizontal_fov>{fov}</horizontal_fov><image><width>{width}</width>'
+                f'<height>{height}</height><format>R8G8B8</format></image>'
+                f'<clip><near>0.1</near><far>60</far></clip></camera></sensor>')
+
+    link = '<link name="base_link">'
+    assert text.count(link) == 1
+    text = text.replace(link, link + camera('chase', '-1.1 0 2.6 0 1.08 0', 1.2, 1280, 720))
+    overview = ('    <model name="video_overview"><static>true</static><link name="l">'
+                + camera('overview', '5.5 -2.5 14.5 0 1.14 1.5708', 1.15, 640, 360)
+                + '</link></model>\n  </world>')
+    return text.replace('  </world>', overview)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--render', choices=('ogre2', 'ogre'), default='ogre2')
@@ -360,6 +378,8 @@ def main():
     make_tag_textures()
     g.marker = tag_marker
     text = g.build().replace('  </world>', label_models() + '\n' + delivery_models() + '\n  </world>')
+    if os.environ.get('RECORD'):
+        text = video_cameras(text)
     with open(out, 'w') as f:
         f.write(text)
     print(f'Wrote {os.path.normpath(out)} (render engine: {args.render})')

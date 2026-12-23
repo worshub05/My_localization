@@ -3,3 +3,4 @@ __pycache__/
 *.bak
 results/audit/
 .pytest_cache/
+results/video/
